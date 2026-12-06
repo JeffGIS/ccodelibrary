@@ -36,14 +36,6 @@ NVSlopeData CurrentSlopeData;
 
 @end
 
-@implementation TrackRoutePoint
-@synthesize refno;
-@synthesize latlon;
-@synthesize UTM;
-@synthesize GPSHeading;
-@synthesize time;
-@end
-
 @interface CRAPI () <NVAlertViewDelegate, NVDocumentManagerDelegate>
 
 @property (nonatomic, nullable) NVAlertView *alert;
@@ -216,6 +208,7 @@ NVSlopeData CurrentSlopeData;
 
         }
         _savedNotesArray = NSMutableArray.new;
+        _currentWeatherData = WeatherRecord.new;
     }
     
     return self;

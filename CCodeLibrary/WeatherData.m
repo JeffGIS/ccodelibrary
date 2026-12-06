@@ -11,6 +11,14 @@
 #import "GSSiDefs.h"
 
 @implementation WeatherRecord
+@synthesize timeStamp;
+@synthesize desc;
+@synthesize temp;
+@synthesize windSpeed;
+@synthesize windDir;
+@synthesize sunRise;
+@synthesize sunSet;
+
 @end
 
 @interface WeatherData ()

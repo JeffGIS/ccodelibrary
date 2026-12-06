@@ -13,6 +13,7 @@ extern int ii;
 #import <Foundation/Foundation.h>
 #import <AVFoundation/AVFoundation.h>
 @import CoreLocation;
+#import "WeatherData.h"
 
 @interface TrackRoutePoint : NSObject
 @property (nonatomic) INT64 refno;
@@ -20,6 +21,7 @@ extern int ii;
 @property (nonatomic) DPOINT UTM;
 @property double GPSHeading;
 @property int time;
+@property WeatherRecord *weather;
 @end
 
 @interface RoutePoint : NSObject

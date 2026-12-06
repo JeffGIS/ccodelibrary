@@ -169,7 +169,13 @@
     NSString *cmd = @"CREATE TABLE IF NOT EXISTS UserWayPoints (id INTEGER PRIMARY KEY AUTOINCREMENT,Name CHAR(32), Type CHAR(32), LAT DOUBLE,LON DOUBLE, TimeCreated INT, Description CHAR(256), DisplayOnCompass INT)";
     rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
     
-    cmd = @"CREATE TABLE IF NOT EXISTS TrackRoutes (id INTEGER PRIMARY KEY AUTOINCREMENT,TimeSaved INT, TimeCreated INT, LAT double, LON double, GPSHeading double)";
+    cmd = @"CREATE TABLE IF NOT EXISTS TrackRoutes (TrackPointID INTEGER PRIMARY KEY AUTOINCREMENT, TIME INT, LAT double, LON double, GPSHeading double, WeatherID INT)";
+    rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
+    
+    cmd = @"CREATE TABLE IF NOT EXISTS TrackRouteWeather (WeatherID INTEGER PRIMARY KEY,Temp INT, WindSpeed INT, WindDir INT, SunRise INT, SunSet INT, Desc CHAR(100))";
+    rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
+    
+    cmd = @"CREATE TABLE IF NOT EXISTS TrackRouteIndex (StartTime INTEGER PRIMARY KEY,EndTime INT, StartPointID INT, EndPointID INT, NumPoints INT, Length double, NumWaypoints INT, minx double, miny double, maxx double, maxy double)";
     rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
     
     cmd = @"CREATE TABLE IF NOT EXISTS Configs (id INTEGER PRIMARY KEY AUTOINCREMENT,Name CHAR(128), TimeSaved INT, MapType INT, LAT double, LON double, Zoom double)";
@@ -245,19 +251,85 @@
     return rtn;
 }
 
+-(long) getLastTrackPointID
+{
+    long lastID = 0;
+    sqlite3_stmt *statement = NULL;
+
+    BOOL opened = [self open];
+    NSString *query = [NSString stringWithFormat:@"SELECT MAX(TrackPointID) FROM USERDATA.TrackRoutes"];
+    int st = SQLOKpd(SQLitePrepare(_database, query.UTF8String, -1, &statement, 0), _database, 6);
+    if (sqlite3_step(statement) == SQLITE_ROW)
+    {
+        int i = 0;
+        lastID = sqlite3_column_int(statement, i++);
+    }
+    
+    SQLOKpd(SQLiteFinalize(statement), _database, 7);
+
+    [self close:opened];
+    return lastID;
+}
 -(void) saveTrackRoute:(NSArray*)trackRoutePoints
 {
     BOOL opened = [self open];
     int saveTime = NSDate.timeIntervalSinceReferenceDate;
     NSString *cmd;
     BOOL rtn;
+    long lastWeatherTimeStamp = -1;
+    long lastTrackPointID = [self getLastTrackPointID];
+    long trackPointID = lastTrackPointID + 1;
+    long firstPointID = trackPointID;
+    long lastPointID = trackPointID;
+    int numPoints = 0;
+    double length = 0;
+    long startTime = 0;
+    long endTime = 0;
+    int numWayPoints = 0;
+    double minx = 0,miny = 0, maxx = 0, maxy = 0;
+    LLPOINT lastlatlon={0,0};
     for (TrackRoutePoint *tpt in CRAPI.sharedInstance.currentTrackRoute)
     {
-        cmd = [NSString stringWithFormat:@"INSERT INTO USERDATA.TrackRoutes (TimeSaved,TimeCreated,LAT,LON,GPSHeading) VALUES(%i,%i,%f,%f,%f)",saveTime,tpt.time,tpt.latlon.lat,tpt.latlon.lon,tpt.GPSHeading];
+        if (!startTime)
+        {
+            startTime = tpt.time;
+            minx = tpt.latlon.lon;
+            miny = tpt.latlon.lat;
+            maxx = tpt.latlon.lon;
+            maxy = tpt.latlon.lat;
+            lastlatlon = tpt.latlon;
+        }
+        else
+        {
+            minx = min (minx,tpt.latlon.lon);
+            miny = min (miny,tpt.latlon.lat);
+            maxx = max (maxx,tpt.latlon.lon);
+            maxy = max (maxy,tpt.latlon.lat);
+            length += ArcDistanceLL (lastlatlon,tpt.latlon);
+        }
+
+        endTime = tpt.time;
+        cmd = [NSString stringWithFormat:@"INSERT INTO USERDATA.TrackRoutes (TrackPointID,TIME,LAT,LON,GPSHeading,WeatherID) VALUES(%li,%i,%f,%f,%f,%li)",trackPointID,tpt.time,tpt.latlon.lat,tpt.latlon.lon,tpt.GPSHeading,tpt.weather.timeStamp];
         rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
+        
+        if (tpt.weather.timeStamp != lastWeatherTimeStamp)
+        {
+            cmd = [NSString stringWithFormat:@"INSERT INTO USERDATA.TrackRouteWeather (WeatherID,Temp,WindSpeed,WindDir,SunRise,Sunset,Desc) VALUES(%li,%i,%i,%i,%li,%li,'%@')",tpt.weather.timeStamp,tpt.weather.temp,tpt.weather.windSpeed,tpt.weather.windDir,tpt.weather.sunRise,tpt.weather.sunSet,tpt.weather.desc];
+            rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
+            lastWeatherTimeStamp = tpt.weather.timeStamp;
+        }
+        lastPointID = trackPointID;
+        trackPointID++;
+        numPoints++;
     }
+    lastPointID = [self getLastTrackPointID];
+    //StartTime INTEGER PRIMARY KEY,EndTime INT, StartPointID INT, EndPointID INT, NumPoints INT, Length double, NumWaypoints INT, minx double, miny double, maxx double, maxy double)";
+    
+    cmd = [NSString stringWithFormat:@"INSERT INTO USERDATA.TrackRouteIndex (StartTime,EndTime,StartPointID,EndPointID,NumPoints,NumWaypoints,Length,minx,miny,maxx,maxy) VALUES(%li,%li,%li,%li,%i,%i,%f,%f,%f,%f,%f)", startTime,endTime,firstPointID,lastPointID,numPoints,numWayPoints,length,minx,miny,maxx,maxy];
+    rtn = !SQLOK(__FILE__,__LINE__, SQLiteExec(_database, cmd.UTF8String, 0, 0, 0), _database);
 
     [self close:opened];
+
 
 }
 

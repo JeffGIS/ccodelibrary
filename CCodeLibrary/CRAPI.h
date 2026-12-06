@@ -23,6 +23,7 @@
 #import "WIT_MotionInput.h"
 #import "SOLAR-2Input.h"
 #import "TrackLocationManager.h"
+#import "WeatherData.h"
 
 @import AVKit;
 @import CoreMotion;
@@ -169,7 +170,7 @@ typedef NS_ENUM(NSInteger, FieldDisplayOption)
 @property (nonatomic, copy, nullable) NSString *selectBoundaryFromMapType;
 @property (nonatomic, nullable) NVDocumentManager *docManager;
 @property (nonatomic) BOOL mapIndividualDest, mapGroupDest;
-@property (nonatomic) NSString*  mapPropList;
+@property (nonatomic, nullable) NSString*  mapPropList;
 @property (nonatomic, copy, nullable) NSString *mapCrimeList;
 @property (nonatomic) BOOL uploadPix, downloadData, downloadPix;
 @property (nonatomic) DataSetTypes newDataset;
@@ -255,6 +256,7 @@ typedef NS_ENUM(NSInteger, FieldDisplayOption)
 @property BOOL waitingToMoveAwayFromVehicle;
 @property BOOL autoStartRoute;
 @property BOOL displayMotion;
+@property (nonatomic, nullable)WeatherRecord *currentWeatherData;
 
 
 + (nullable CRAPI *)sharedInstance;

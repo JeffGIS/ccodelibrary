@@ -10,13 +10,13 @@
 #define WeatherData_h
 
 @interface WeatherRecord : NSObject
-
 @property long timeStamp;
 @property NSString *desc;
 @property int temp;
 @property int windSpeed;
 @property int windDir;
-@property int sunRise, sunSet;
+@property long sunRise;
+@property long sunSet;
 @end
 
 @class WeatherData;

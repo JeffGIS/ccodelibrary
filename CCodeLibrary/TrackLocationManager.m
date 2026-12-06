@@ -87,6 +87,23 @@ typedef struct {
 @property BOOL motionIsActive;
 @end
 
+@implementation TrackRoutePoint
+@synthesize refno;
+@synthesize latlon;
+@synthesize UTM;
+@synthesize GPSHeading;
+@synthesize time;
+@synthesize weather;
+
+- (id)init
+{
+    self = [super init];
+//    self.weatherRecord = WeatherRecord.new;
+    return self;
+}
+
+@end
+
 @implementation TrackLocationManager
 
 -(id) init
@@ -890,6 +907,7 @@ typedef struct {
     trackRoutePoint.time = NSDate.timeIntervalSinceReferenceDate;
     trackRoutePoint.latlon = _currentPoint;
     trackRoutePoint.GPSHeading = _currentGPSHeading;
+    trackRoutePoint.weather = CRAPI.sharedInstance.currentWeatherData;
     
     if (CRAPI.sharedInstance.currentRoute.count > 1 && !CRAPI.sharedInstance.inFollowingRouteMode && CRAPI.sharedInstance.autoStartRoute)
     {
