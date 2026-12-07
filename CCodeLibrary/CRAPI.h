@@ -257,6 +257,9 @@ typedef NS_ENUM(NSInteger, FieldDisplayOption)
 @property BOOL autoStartRoute;
 @property BOOL displayMotion;
 @property (nonatomic, nullable)WeatherRecord *currentWeatherData;
+@property long currentGMTOff;
+@property int currentIsDST;
+
 
 
 + (nullable CRAPI *)sharedInstance;

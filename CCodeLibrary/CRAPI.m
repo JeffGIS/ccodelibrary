@@ -209,6 +209,10 @@ NVSlopeData CurrentSlopeData;
         }
         _savedNotesArray = NSMutableArray.new;
         _currentWeatherData = WeatherRecord.new;
+        time_t currentTime = NSDate.timeIntervalSinceReferenceDate;
+        struct tm today_time = *localtime (&currentTime);
+        _currentIsDST = today_time.tm_isdst;
+        _currentGMTOff = today_time.tm_gmtoff;
     }
     
     return self;
